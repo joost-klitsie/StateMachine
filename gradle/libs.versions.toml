@@ -1,22 +1,23 @@
 [versions]
-statemachine = "0.4.1"
-navigation3 = "1.1.1"
-agp = "9.0.1"
-android-compileSdk = "36"
+statemachine = "0.5.0"
+navigation3 = "1.2.0"
+agp = "9.3.3"
+android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "24"
-android-targetSdk = "36"
+android-targetSdk = "37"
 androidx-activity = "1.13.0"
-androidx-lifecycle = "2.10.0"
-composeMultiplatform = "1.11.1"
+androidx-lifecycle = "2.11.0"
+composeMultiplatform = "1.13.0"
 junit = "4.13.2"
-kotlin = "2.4.0"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
-vanniktechMavenPublish = "0.36.0"
-kover = "0.9.8"
+vanniktechMavenPublish = "0.37.0"
+kover = "0.9.11"
 # https://github.com/gmazzo/gradle-buildconfig-plugin
-buildconfig = "6.0.10"
+buildconfig = "6.1.2"
 
-kctfork = "0.13.0"
+kctfork = "0.16.0"
 
 [libraries]
 kotlin-compile-testing = { module = "dev.zacsweers.kctfork:core", version.ref = "kctfork" }
@@ -46,6 +47,6 @@ kotlinxKover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 gradle-plugin = { id = "java-gradle-plugin" }
 buildconfig = { id = "com.github.gmazzo.buildconfig", version.ref = "buildconfig" }
-statemachineCcompiler = { id = "dev.klitsie.statemachine.compiler.plugin", version.ref = "statemachine" }
+statemachineCompiler = { id = "dev.klitsie.statemachine.compiler.plugin", version.ref = "statemachine" }
 
 klitsie-publishing = { id = "dev.klitsie.publishing" }

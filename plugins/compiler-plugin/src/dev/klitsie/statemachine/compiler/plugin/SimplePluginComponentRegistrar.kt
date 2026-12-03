@@ -20,7 +20,6 @@ class StateMachinePluginRegistrar : CompilerPluginRegistrar() {
 		FirExtensionRegistrarAdapter.registerExtension(StateMachineFirRegistrar(configuration))
 	}
 
-
 }
 
 class StateMachineFirRegistrar(

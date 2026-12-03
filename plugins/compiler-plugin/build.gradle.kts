@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 plugins {
 	alias(libs.plugins.kotlin.jvm)
 	alias(libs.plugins.klitsie.publishing)
@@ -34,14 +32,19 @@ dependencies {
 	testImplementation(libs.kotlinx.coroutinesCore)
 }
 
+// TODO: Currently, the Kover instrumentation breaks the tests. We should re-enable once this is fixed.
+kover {
+	currentProject {
+		instrumentation {
+			disabledForTestTasks.add("test")
+		}
+	}
+}
+
 kotlin {
 	compilerOptions {
 		optIn.add("org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
 		optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+		freeCompilerArgs.set(listOf("-Xcontext-parameters"))
 	}
-}
-
-val compileKotlin: KotlinCompile by tasks
-compileKotlin.compilerOptions {
-	freeCompilerArgs.set(listOf("-Xcontext-parameters"))
 }

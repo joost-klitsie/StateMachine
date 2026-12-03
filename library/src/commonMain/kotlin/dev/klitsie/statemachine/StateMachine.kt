@@ -33,6 +33,12 @@ interface StateMachine<out State : Any, Effect : Any, in Event : Any> : StateFlo
 	 */
 	suspend fun consumeEffects(block: (Effect) -> Unit)
 
+	/**
+	 * Inspects the diagnostic state of the state machine, covering its active status,
+	 * current hierarchy lineage, event handling, and currently running side effects.
+	 */
+	fun inspect(): StateMachineDiagnostics<State, @UnsafeVariance Event>
+
 }
 
 internal class DefaultStateMachine<out State : Any, Effect : Any, in Event : Any>(
@@ -41,6 +47,9 @@ internal class DefaultStateMachine<out State : Any, Effect : Any, in Event : Any
 	private val started: SharingStarted = SharingStarted.WhileSubscribed(5000),
 	private val definition: StateMachineDefinition<State, State, Effect, Event>,
 ) : StateMachine<State, Effect, Event>, EffectHandler<State, Effect> {
+
+	private var isActive = false
+	private val activeSideEffects = mutableMapOf<JobKey<State>, Job>()
 
 	private val events = Channel<Event>()
 
@@ -76,7 +85,7 @@ internal class DefaultStateMachine<out State : Any, Effect : Any, in Event : Any
 				val firstEffect = currentEffects.firstOrNull() ?: return@collect
 
 				// Launch so we handle events for all consumers.
-				launch {
+				this@withContext.launch {
 					block(firstEffect)
 					effects.update { old ->
 						// Only drop if effects didn't change in the meantime. In this way, the first consumer will
@@ -94,6 +103,24 @@ internal class DefaultStateMachine<out State : Any, Effect : Any, in Event : Any
 
 	override fun trigger(effect: Effect) = value.also {
 		effects.update { it + effect }
+	}
+
+	override fun inspect(): StateMachineDiagnostics<State, @UnsafeVariance Event> {
+		val currentState = value
+		val hierarchy = currentState.getSelfAndAncestors().reversed().map { stateDefinition ->
+			ActiveNodeDiagnostics(
+				stateClass = if (stateDefinition === definition.self) null else stateDefinition.clazz,
+				acceptedEvents = stateDefinition.transitions.keys,
+				runningSideEffects = activeSideEffects.entries
+					.filter { (jobKey, job) -> jobKey.clazz == stateDefinition.clazz && job.isActive }
+					.map { (jobKey, _) -> RunningSideEffectDiagnostics(jobKey.key) },
+			)
+		}
+		return StateMachineDiagnostics(
+			isActive = isActive,
+			currentState = currentState,
+			hierarchy = hierarchy,
+		)
 	}
 
 	private fun Flow<Event>.handleEvents(): Flow<State> {
@@ -151,47 +178,53 @@ internal class DefaultStateMachine<out State : Any, Effect : Any, in Event : Any
 	) : Flow<State> {
 
 		override suspend fun collect(collector: FlowCollector<State>) {
-			coroutineScope {
-				var sideEffectJobs = mapOf<JobKey<State>, Job>()
+			try {
+				isActive = true
+				coroutineScope {
+					upstream.collect { state ->
 
-				upstream.collect { state ->
-
-					// Collect all side effects we wish to run right now
-					// We will make sure these are ordered root first and child last
-					val sideEffects = buildMap {
-						state.getSelfAndAncestors().reversed().forEach { stateDefinition ->
-							stateDefinition.sideEffects.forEachIndexed { index, sideEffect ->
-								put(
-									JobKey(stateDefinition.clazz, index, sideEffect.key(state)),
-									sideEffect.effect,
-								)
+						// Collect all side effects we wish to run right now
+						// We will make sure these are ordered root first and child last
+						val sideEffects = buildMap {
+							state.getSelfAndAncestors().reversed().forEach { stateDefinition ->
+								stateDefinition.sideEffects.forEachIndexed { index, sideEffect ->
+									put(
+										JobKey(stateDefinition.clazz, index, sideEffect.key(state)),
+										sideEffect.effect,
+									)
+								}
 							}
 						}
-					}
 
-					// Cancel any old nested side effects, youngest jobs first
-					// In this case we need to reverse the entries of the existing
-					// Side effect jobs because younger side effects are added to the
-					// end of the map
-					sideEffectJobs.minus(sideEffects.keys)
-						.values
-						.reversed()
-						.forEach { it.cancelAndJoin() }
+						// Cancel any old nested side effects, youngest jobs first
+						// In this case we need to reverse the entries of the existing
+						// Side effect jobs because younger side effects are added to the
+						// end of the map
+						activeSideEffects.minus(sideEffects.keys)
+							.values
+							.reversed()
+							.forEach { it.cancelAndJoin() }
 
-					// Start non-existing nested side effects, outer (parents) first
-					// We store these in the sideEffectJobs. Our sideEffects
-					// Are already correctly ordered, so here we can use a simple
-					// mapValues operation to either return an existing job or
-					// run a new one in the right order
-					sideEffectJobs = sideEffects.mapValues { (jobKey, sideEffect) ->
-						sideEffectJobs.getOrElse(jobKey) {
-							launch { sideEffect(this@DefaultStateMachine, state) }
+						// Start non-existing nested side effects, outer (parents) first
+						// We store these in the activeSideEffects. Our sideEffects
+						// Are already correctly ordered, so here we can use a simple
+						// mapValues operation to either return an existing job or
+						// run a new one in the right order
+						val newJobs = sideEffects.mapValues { (jobKey, sideEffect) ->
+							activeSideEffects.getOrElse(jobKey) {
+								this@coroutineScope.launch { sideEffect(this@DefaultStateMachine, state) }
+							}
 						}
-					}
+						activeSideEffects.clear()
+						activeSideEffects.putAll(newJobs)
 
-					// Continue the flow like nothing happened :)
-					collector.emit(state)
+						// Continue the flow like nothing happened :)
+						collector.emit(state)
+					}
 				}
+			} finally {
+				isActive = false
+				activeSideEffects.clear()
 			}
 		}
 

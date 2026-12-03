@@ -12,5 +12,7 @@ plugins {
 dependencies {
     // Tell the root Kover plugin to aggregate the coverage data from these projects
     kover(project(":statemachine-core"))
-    kover(project(":plugins:compiler-plugin"))
+
+    // TODO: Re-enable when we can test the compiler plugin again with Kover instrumentation enabled.
+//    kover(project(":plugins:compiler-plugin"))
 }

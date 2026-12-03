@@ -5,6 +5,7 @@ sealed interface Example {
 	data object Form : Example
 	data object Loading : Example
 	data object Pagination : Example
+	data object Diagnostics : Example
 }
 
 sealed interface NavKey {
