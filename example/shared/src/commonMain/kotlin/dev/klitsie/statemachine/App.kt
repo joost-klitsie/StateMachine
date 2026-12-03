@@ -10,6 +10,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.klitsie.statemachine.counter.CounterScreen
+import dev.klitsie.statemachine.diagnostics.DiagnosticsScreen
 import dev.klitsie.statemachine.form.ui.FormScreen
 import dev.klitsie.statemachine.loading.LoadingScreen
 import dev.klitsie.statemachine.overview.*
@@ -42,6 +43,7 @@ fun App() {
 						Example.Form -> FormScreen(onBack = onBack)
 						Example.Loading -> LoadingScreen(onBack = onBack)
 						Example.Pagination -> PaginationScreen(onBack = onBack)
+						Example.Diagnostics -> DiagnosticsScreen(onBack = onBack)
 					}
 				}
 			}

@@ -304,8 +304,8 @@ class StateMachineDslChecker(
 		return current.children.firstNotNullOfOrNull { findParentInHierarchy(it, target) }
 	}
 
-	context(context: CheckerContext, reporter: DiagnosticReporter)
 	@OptIn(SymbolInternals::class)
+	context(context: CheckerContext, reporter: DiagnosticReporter)
 	private fun validateUnusedEvents(
 		root: FirFunctionCall,
 		block: FirBlock,

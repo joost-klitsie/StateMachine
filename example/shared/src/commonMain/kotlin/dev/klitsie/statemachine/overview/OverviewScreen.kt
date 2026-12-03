@@ -51,6 +51,13 @@ fun OverviewScreen(
 			) {
 				Text("Pagination Example")
 			}
+			Spacer(modifier = Modifier.height(16.dp))
+			Button(
+				onClick = { onSelectExample(Example.Diagnostics) },
+				modifier = Modifier.fillMaxWidth(0.8f),
+			) {
+				Text("Diagnostics Example (Inspection)")
+			}
 		}
 	}
 }

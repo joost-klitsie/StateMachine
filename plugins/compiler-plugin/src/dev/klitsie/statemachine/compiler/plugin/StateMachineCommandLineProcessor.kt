@@ -3,10 +3,8 @@ package dev.klitsie.statemachine.compiler.plugin
 import org.jetbrains.kotlin.compiler.plugin.AbstractCliOption
 import org.jetbrains.kotlin.compiler.plugin.CliOption
 import org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor
-import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi
 import org.jetbrains.kotlin.config.CompilerConfiguration
 
-@OptIn(ExperimentalCompilerApi::class)
 class StateMachineCommandLineProcessor : CommandLineProcessor {
 	override val pluginId: String = "dev.klitsie.statemachine.compiler.plugin"
 

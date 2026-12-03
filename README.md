@@ -1,6 +1,6 @@
 [![Maven Central](https://img.shields.io/maven-central/v/dev.klitsie.statemachine/statemachine-core)](https://central.sonatype.com/artifact/dev.klitsie.statemachine/statemachine-core)
-[![Kotlin Library](https://img.shields.io/badge/Library-Kotlin_2.2.21-blue?logo=kotlin)](https://kotlinlang.org)
-[![Compiler Plugin](https://img.shields.io/badge/Plugin-Kotlin_2.4.0-orange?logo=kotlin)](https://kotlinlang.org)
+[![Kotlin Library](https://img.shields.io/badge/Library-Kotlin_2.3.0-blue?logo=kotlin)](https://kotlinlang.org)
+[![Compiler Plugin](https://img.shields.io/badge/Plugin-Kotlin_2.5.0-orange?logo=kotlin)](https://kotlinlang.org)
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS%20%7C%20JVM%20%7C%20JS%20%7C%20WasmJS-lightgrey.svg)](#)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 ![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/joost-klitsie/985b3f7fb1939b630ec7c6a06e77434b/raw/coverage.json)
@@ -23,12 +23,14 @@ Designed specifically to handle complex logic transitions with a clean DSL, whil
   exit, similar to Compose's LaunchedEffect.
 * **Restart Control with Keys:** Provide a key \= { } to sideEffect to prevent restarts when the state data changes but
   the logical identity remains the same.
+* **Diagnostics & Inspection:** Inspect the active state hierarchy, running side effects, and accepted events at runtime
+  using `machine.inspect()` without altering state flow.
 * **Type-Safe DSL:** Leverage Kotlin's sealed classes for compile-time safety.
 * **Wasm Optimized:** Zero-dependency core, ideal for web applications.
 
 ## **📦 Installation**
 
-In case you only need the core library, the minimum required Kotlin version is 2.2. In case you also want to use the
+In case you only need the core library, the minimum required Kotlin version is 2.3. In case you also want to use the
 compiler plugin, you need minimum Kotlin version 2.4.0.
 Add the dependency to your commonMain source set:
 
@@ -36,7 +38,7 @@ Add the dependency to your commonMain source set:
 kotlin {
 	sourceSets {
 		commonMain.dependencies {
-          implementation("dev.klitsie.statemachine:statemachine-core:0.4.1")
+          implementation("dev.klitsie.statemachine:statemachine-core:0.5.0")
         }
     }
 }
@@ -46,13 +48,13 @@ kotlin {
 
 A Kotlin compiler plugin is available to verify your state machine definitions at compile time. For this, as mentioned,
 you
-need minimum Kotlin version 2.4.0.
+need minimum Kotlin version 2.4.0, but tests are green for Kotlin 2.5.0 as well.
 
 To use it, apply the plugin in your `build.gradle.kts`:
 
 ```kotlin
 plugins {
-  id("dev.klitsie.statemachine.compiler.plugin") version "0.4.1"
+  id("dev.klitsie.statemachine.compiler.plugin") version "0.5.0"
 }
 ```
 
@@ -204,6 +206,24 @@ lifecycleScope.launch {
 }
 ```
 
+### **4\. Inspect Diagnostics**
+
+```kotlin
+// Inspect current active state, full hierarchy lineage, accepted events, and running side effects
+val diagnostics = machine.inspect()
+
+println("Is active: ${diagnostics.isActive}")
+println("Current state: ${diagnostics.currentState}")
+
+diagnostics.hierarchy.forEach { node ->
+  val stateName = node.stateClass?.simpleName ?: "Root"
+  val acceptedEvents = node.acceptedEvents.mapNotNull { it.simpleName }
+  println("Node $stateName accepts: $acceptedEvents")
+}
+```
+
+See more in the example project.
+
 ### **🎨 Compose Integration**
 
 ```kotlin
@@ -248,6 +268,8 @@ the [example module](example/shared/src/commonMain/kotlin/dev/klitsie/statemachi
   pattern with retry and refresh logic.
 * **[Pagination](example/shared/src/commonMain/kotlin/dev/klitsie/statemachine/pagination)**: Shows infinite scrolling,
   loading more items, and error handling in lists.
+* **[Diagnostics](example/shared/src/commonMain/kotlin/dev/klitsie/statemachine/diagnostics)**: Demonstrates runtime
+  inspection, active hierarchy visualization, and dynamic event dispatching.
 * **[Overview](example/shared/src/commonMain/kotlin/dev/klitsie/statemachine/overview)**: The navigation hub for all
   examples.
 
